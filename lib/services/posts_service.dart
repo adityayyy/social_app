@@ -1,16 +1,20 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+/// PROVIDER (single source of truth)
 final postsProvider =
 ChangeNotifierProvider<PostsService>((ref) => PostsService());
 
+/// MODELS
 class Post {
   final String id;
   final String author;
   final String title;
   final String body;
   final List<String> mediaUrls;
+
   int score;
+  bool isUpvoted;
   final List<Comment> comments;
 
   Post({
@@ -20,6 +24,7 @@ class Post {
     required this.body,
     this.mediaUrls = const [],
     this.score = 0,
+    this.isUpvoted = false,
     List<Comment>? comments,
   }) : comments = comments ?? [];
 }
@@ -28,20 +33,22 @@ class Comment {
   final String author;
   final String body;
 
-  Comment({required this.author, required this.body});
+  Comment({
+    required this.author,
+    required this.body,
+  });
 }
 
+/// SERVICE
 class PostsService extends ChangeNotifier {
   final List<Post> _posts = [];
 
   List<Post> get posts => _posts;
 
-  /// UI refresh
   void refresh() {
     notifyListeners();
   }
 
-  /// Add new post
   void addPost({
     required String author,
     required String title,
@@ -61,21 +68,26 @@ class PostsService extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Upvote post
-  void upvote(String postId) {
+  /// ✅ Reddit-style toggle upvote
+  void toggleUpvote(String postId) {
     final post = _posts.firstWhere((p) => p.id == postId);
-    post.score++;
+
+    if (post.isUpvoted) {
+      post.score--;
+      post.isUpvoted = false;
+    } else {
+      post.score++;
+      post.isUpvoted = true;
+    }
     notifyListeners();
   }
 
-  /// Add comment
   void addComment(String postId, Comment comment) {
     final post = _posts.firstWhere((p) => p.id == postId);
     post.comments.add(comment);
     notifyListeners();
   }
 
-  /// Profile page
   List<Post> postsByAuthor(String author) {
     return _posts.where((p) => p.author == author).toList();
   }

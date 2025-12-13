@@ -1,59 +1,104 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-final authProvider = ChangeNotifierProvider<AuthService>((ref) {
+final authProvider =
+StateNotifierProvider<AuthService, AuthState>((ref) {
   return AuthService();
 });
 
-class AuthService extends ChangeNotifier {
-  bool _isLoggedIn = false;
-  String? _role; // student | teacher
+class AuthState {
+  final bool isLoggedIn;
+  final bool hasChosenRole;
+  final String role; // student | teacher
 
-  String username = "Student";
-  String bio = "Hey! I'm using UniLoop.";
-  String? avatarUrl;
-  String? bannerUrl;
+  final String name;
+  final String username; // student only
+  final String email; // teacher only
+  final String bio;
 
-  bool get isLoggedIn => _isLoggedIn;
-  bool get hasChosenRole => _role != null;
-  String? get role => _role;
+  final String? avatarPath;
+  final String? bannerPath;
 
-  // STEP 1: choose role
-  void chooseRole(String r) {
-    _role = r;
-    notifyListeners();
-  }
+  const AuthState({
+    required this.isLoggedIn,
+    required this.hasChosenRole,
+    required this.role,
+    required this.name,
+    required this.username,
+    required this.email,
+    required this.bio,
+    this.avatarPath,
+    this.bannerPath,
+  });
 
-  // STEP 2: login (mock)
-  Future<void> login(String name) async {
-    await Future.delayed(const Duration(milliseconds: 500));
-    username = name.isEmpty ? "Student" : name;
-    _isLoggedIn = true;
-    notifyListeners();
-  }
+  factory AuthState.initial() => const AuthState(
+    isLoggedIn: false,
+    hasChosenRole: false,
+    role: '',
+    name: '',
+    username: '',
+    email: '',
+    bio: '',
+  );
 
-  // STEP 3: signup (same as login for now)
-  Future<void> signup(String name) async {
-    await login(name);
-  }
-
-  // logout
-  void logout() {
-    _isLoggedIn = false;
-    notifyListeners();
-  }
-
-  // update profile
-  void updateProfile({
-    String? newName,
-    String? newBio,
-    String? newAvatar,
-    String? newBanner,
+  AuthState copyWith({
+    bool? isLoggedIn,
+    bool? hasChosenRole,
+    String? role,
+    String? name,
+    String? username,
+    String? email,
+    String? bio,
+    String? avatarPath,
+    String? bannerPath,
   }) {
-    if (newName != null) username = newName;
-    if (newBio != null) bio = newBio;
-    avatarUrl = newAvatar;
-    bannerUrl = newBanner;
-    notifyListeners();
+    return AuthState(
+      isLoggedIn: isLoggedIn ?? this.isLoggedIn,
+      hasChosenRole: hasChosenRole ?? this.hasChosenRole,
+      role: role ?? this.role,
+      name: name ?? this.name,
+      username: username ?? this.username,
+      email: email ?? this.email,
+      bio: bio ?? this.bio,
+      avatarPath: avatarPath ?? this.avatarPath,
+      bannerPath: bannerPath ?? this.bannerPath,
+    );
+  }
+}
+
+class AuthService extends StateNotifier<AuthState> {
+  AuthService() : super(AuthState.initial());
+
+  void chooseRole(String role) {
+    state = state.copyWith(role: role, hasChosenRole: true);
+  }
+
+  void loginStudent(String name, String username) {
+    state = state.copyWith(
+      isLoggedIn: true,
+      name: name,
+      username: username,
+      email: '',
+    );
+  }
+
+  void loginTeacher(String name, String email) {
+    state = state.copyWith(
+      isLoggedIn: true,
+      name: name,
+      email: email,
+      username: '',
+    );
+  }
+
+  void updateProfile(String name, String bio) {
+    state = state.copyWith(name: name, bio: bio);
+  }
+
+  void updateAvatar(String path) {
+    state = state.copyWith(avatarPath: path);
+  }
+
+  void updateBanner(String path) {
+    state = state.copyWith(bannerPath: path);
   }
 }

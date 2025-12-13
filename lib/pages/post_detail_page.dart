@@ -1,8 +1,10 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../services/posts_service.dart';
-import '../widgets/media_viewer.dart';
+import 'media_viewer.dart';
+
 
 class PostDetailPage extends ConsumerStatefulWidget {
   final String postId;
@@ -19,20 +21,17 @@ class _PostDetailPageState extends ConsumerState<PostDetailPage> {
   @override
   Widget build(BuildContext context) {
     final postsService = ref.watch(postsProvider);
-    final post = postsService.posts.firstWhere((p) => p.id == widget.postId);
+    final post =
+    postsService.posts.firstWhere((p) => p.id == widget.postId);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text("Post"),
-      ),
-
+      appBar: AppBar(title: const Text("Post")),
       body: Column(
         children: [
           Expanded(
             child: ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                // AUTHOR
                 Text(
                   "u/${post.author}",
                   style: Theme.of(context)
@@ -40,9 +39,9 @@ class _PostDetailPageState extends ConsumerState<PostDetailPage> {
                       .labelMedium
                       ?.copyWith(color: Colors.grey),
                 ),
+
                 const SizedBox(height: 6),
 
-                // TITLE
                 Text(
                   post.title,
                   style: Theme.of(context)
@@ -53,48 +52,48 @@ class _PostDetailPageState extends ConsumerState<PostDetailPage> {
 
                 const SizedBox(height: 12),
 
-                // BODY
-                Text(
-                  post.body,
-                  style: Theme.of(context).textTheme.bodyLarge,
-                ),
+                Text(post.body),
 
                 const SizedBox(height: 12),
 
-                // MEDIA
                 if (post.mediaUrls.isNotEmpty)
                   GestureDetector(
                     onTap: () {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (_) => MediaViewer(urls: post.mediaUrls),
+                          builder: (_) =>
+                              MediaViewer(urls: post.mediaUrls),
                         ),
                       );
                     },
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(16),
-                      child: Image.network(
-                        post.mediaUrls.first,
+                      child: Image.file(
+                        File(post.mediaUrls.first),
                         fit: BoxFit.cover,
                       ),
                     ),
                   ),
 
-                const SizedBox(height: 20),
+                const SizedBox(height: 16),
 
-                // ACTION BAR
                 Row(
                   children: [
                     IconButton(
-                      icon: const Icon(Icons.arrow_upward),
-                      onPressed: () =>
-                          ref.read(postsProvider).upvote(post.id),
+                      icon: Icon(
+                        Icons.arrow_upward,
+                        color: post.isUpvoted
+                            ? Theme.of(context).colorScheme.primary
+                            : Colors.grey,
+                      ),
+                      onPressed: () {
+                        ref
+                            .read(postsProvider)
+                            .toggleUpvote(post.id); // ✅ FIXED
+                      },
                     ),
-                    Text(
-                      post.score.toString(),
-                      style: Theme.of(context).textTheme.bodyMedium,
-                    ),
+                    Text(post.score.toString()),
                     const SizedBox(width: 16),
                     const Icon(Icons.mode_comment_outlined),
                     const SizedBox(width: 4),
@@ -104,7 +103,6 @@ class _PostDetailPageState extends ConsumerState<PostDetailPage> {
 
                 const Divider(height: 32),
 
-                // COMMENTS
                 Text(
                   "Comments",
                   style: Theme.of(context)
@@ -112,11 +110,12 @@ class _PostDetailPageState extends ConsumerState<PostDetailPage> {
                       .titleMedium
                       ?.copyWith(fontWeight: FontWeight.bold),
                 ),
+
                 const SizedBox(height: 12),
 
                 if (post.comments.isEmpty)
                   const Text(
-                    "No comments yet. Be the first one!",
+                    "No comments yet.",
                     style: TextStyle(color: Colors.grey),
                   ),
 
@@ -143,15 +142,11 @@ class _PostDetailPageState extends ConsumerState<PostDetailPage> {
             ),
           ),
 
-          // COMMENT INPUT BAR
           SafeArea(
             child: Container(
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.surface,
-                border: const Border(
-                  top: BorderSide(color: Colors.black12),
-                ),
+              decoration: const BoxDecoration(
+                border: Border(top: BorderSide(color: Colors.black12)),
               ),
               child: Row(
                 children: [
@@ -160,11 +155,11 @@ class _PostDetailPageState extends ConsumerState<PostDetailPage> {
                       controller: _commentController,
                       decoration: const InputDecoration(
                         hintText: "Add a comment…",
+                        isDense: true,
                         border: OutlineInputBorder(
                           borderRadius:
                           BorderRadius.all(Radius.circular(16)),
                         ),
-                        isDense: true,
                       ),
                     ),
                   ),
